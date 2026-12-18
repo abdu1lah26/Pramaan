@@ -1,6 +1,7 @@
 import { test, expect } from "vitest";
 import { hashEvent, GENESIS_HASH } from "./chain.js";
 
+
 const base = {
   pieceId: "p1",
   seq: 1,

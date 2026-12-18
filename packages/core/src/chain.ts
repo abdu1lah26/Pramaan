@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 export const GENESIS_HASH = "0".repeat(64);
 
+
 export interface ChainEvent {
   pieceId: string;
   seq: number;
@@ -10,6 +11,8 @@ export interface ChainEvent {
   photoHash: string;
   capturedAt: string;
 }
+
+export type StoredEvent = ChainEvent & { prevHash: string; hash: string };
 
 export function hashEvent(previousHash: string, event: ChainEvent): string {
   const contents = JSON.stringify([
