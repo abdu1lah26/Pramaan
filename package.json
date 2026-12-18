@@ -1,0 +1,5 @@
+{
+  "name": "pramaan",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"]
+}
