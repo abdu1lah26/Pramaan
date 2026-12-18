@@ -1,0 +1,30 @@
+CREATE TABLE artisans (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  group_name TEXT,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE pieces (
+  id UUID PRIMARY KEY,
+  artisan_id UUID REFERENCES artisans(id),
+  title TEXT NOT NULL,
+  claim_code_hash TEXT NOT NULL,
+  claimed_at TIMESTAMPTZ,
+  claim_attempts INT DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE events (
+  id UUID PRIMARY KEY,
+  piece_id UUID REFERENCES pieces(id),
+  seq INT NOT NULL,
+  kind TEXT NOT NULL,
+  note TEXT,
+  photo_hash TEXT,
+  captured_at TIMESTAMPTZ NOT NULL,
+  prev_hash TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  signature TEXT NOT NULL,
+  UNIQUE (piece_id, seq)
+);
