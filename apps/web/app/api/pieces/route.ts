@@ -59,3 +59,10 @@ export async function POST(req: Request) {
   // claimCode is returned ONCE here; only its hash is stored.
   return NextResponse.json({ pieceId, title, claimCode, firstHash: hash }, { status: 201 });
 }
+
+export async function GET() {
+  const { rows } = await pool.query(
+    "SELECT id, title, claimed_at FROM pieces ORDER BY created_at DESC LIMIT 50"
+  );
+  return NextResponse.json({ pieces: rows });
+}
