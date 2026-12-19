@@ -12,7 +12,8 @@ CREATE TABLE pieces (
   claim_code_hash TEXT NOT NULL,
   claimed_at TIMESTAMPTZ,
   claim_attempts INT DEFAULT 0,
-  created_at TIMESTAMPTZ DEFAULT now()
+  created_at TIMESTAMPTZ DEFAULT now(),
+  repeat_claims INT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE events (
@@ -28,3 +29,4 @@ CREATE TABLE events (
   signature TEXT NOT NULL,
   UNIQUE (piece_id, seq)
 );
+

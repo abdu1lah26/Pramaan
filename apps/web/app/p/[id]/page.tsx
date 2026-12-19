@@ -6,6 +6,7 @@ import {
   verifySignature,
 } from "../../../../../packages/core/src";
 import type { StoredEvent } from "../../../../../packages/core/src";
+import ClaimForm from "./ClaimForm";
 
 export const instant = false;
 
@@ -33,7 +34,7 @@ export default async function PiecePage({
   if (!UUID_RE.test(id)) notFound();
 
   const pieceRes = await pool.query(
-    `SELECT p.title, p.claimed_at, a.name AS artisan, a.group_name
+    `SELECT p.title, p.claimed_at, p.repeat_claims, a.name AS artisan, a.group_name
      FROM pieces p JOIN artisans a ON a.id = p.artisan_id
      WHERE p.id = $1`,
     [id]
@@ -92,11 +93,20 @@ export default async function PiecePage({
           </p>
         </div>
 
-        <p className="mt-4 text-sm">
+                <p className="mt-4 text-sm">
           {piece.claimed_at
             ? "This piece has already been claimed by an owner."
             : "This piece has not been claimed yet."}
         </p>
+
+        {piece.repeat_claims > 0 ? (
+          <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            Warning: the claim code of this piece was used {piece.repeat_claims} more time(s) after the
+            first claim. The tag may have been copied.
+          </p>
+        ) : null}
+
+        <ClaimForm pieceId={id} />
 
         <ol className="mt-6 space-y-4 border-l-2 border-stone-300 pl-5">
           {rows.map((r) => (
