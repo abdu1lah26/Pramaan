@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { addToOutbox, listOutbox, type OutboxItem } from "@/lib/outbox";
+import { syncOutbox } from "@/lib/sync";
 
 type PieceLite = { id: string; title: string };
 
@@ -35,6 +36,12 @@ export default function ArtisanPage() {
     setOutbox((await listOutbox()).reverse());
   }, []);
 
+  const runSync = useCallback(async () => {
+    if (!navigator.onLine) return;
+    await syncOutbox();
+    await refreshOutbox();
+  }, [refreshOutbox]);
+
   // load pieces (fall back to the last cached list when offline)
   useEffect(() => {
     (async () => {
@@ -51,18 +58,24 @@ export default function ArtisanPage() {
     refreshOutbox();
   }, [refreshOutbox]);
 
-  // online / offline indicator
+  // online / offline indicator + automatic sync
   useEffect(() => {
     setOnline(navigator.onLine);
-    const on = () => setOnline(true);
+    const on = () => {
+      setOnline(true);
+      runSync();
+    };
     const off = () => setOnline(false);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
+    runSync();
+    const timer = setInterval(runSync, 15000);
     return () => {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
+      clearInterval(timer);
     };
-  }, []);
+  }, [runSync]);
 
   async function save() {
     if (!pieceId) return;
@@ -73,6 +86,7 @@ export default function ArtisanPage() {
       setNote("");
       setPhoto(null);
       await refreshOutbox();
+      runSync();
     } finally {
       setBusy(false);
     }
@@ -156,9 +170,17 @@ export default function ArtisanPage() {
           </button>
         </div>
 
-        <h2 className="mt-6 text-sm font-semibold text-stone-600">
-          Saved on this phone · {pending} waiting to sync
-        </h2>
+        <div className="mt-6 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-stone-600">
+            Saved on this phone · {pending} waiting to sync
+          </h2>
+          <button
+            onClick={runSync}
+            className="rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs"
+          >
+            Sync now
+          </button>
+        </div>
         <ul className="mt-2 space-y-2">
           {outbox.map((o) => (
             <li key={o.eventId} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
