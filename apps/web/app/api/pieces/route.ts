@@ -18,7 +18,8 @@ export async function POST(req: Request) {
   if (!title) {
     return NextResponse.json({ error: "title is required" }, { status: 400 });
   }
-  const artisanId = typeof body.artisanId === "string" ? body.artisanId : DEMO_ARTISAN_ID;
+  const artisanId =
+    typeof body.artisanId === "string" ? body.artisanId : DEMO_ARTISAN_ID;
 
   const { privateKeyPem } = getKeys();
   const pieceId = randomUUID();
@@ -41,12 +42,23 @@ export async function POST(req: Request) {
     await client.query("BEGIN");
     await client.query(
       "INSERT INTO pieces (id, artisan_id, title, claim_code_hash) VALUES ($1, $2, $3, $4)",
-      [pieceId, artisanId, title, hashClaimCode(claimCode)]
+      [pieceId, artisanId, title, hashClaimCode(claimCode)],
     );
     await client.query(
       `INSERT INTO events (id, piece_id, seq, kind, note, photo_hash, captured_at, prev_hash, hash, signature)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [randomUUID(), pieceId, 1, first.kind, first.note, first.photoHash, capturedAt, GENESIS_HASH, hash, signature]
+      [
+        randomUUID(),
+        pieceId,
+        1,
+        first.kind,
+        first.note,
+        first.photoHash,
+        capturedAt,
+        GENESIS_HASH,
+        hash,
+        signature,
+      ],
     );
     await client.query("COMMIT");
   } catch (err) {
@@ -57,12 +69,15 @@ export async function POST(req: Request) {
   }
 
   // claimCode is returned ONCE here; only its hash is stored.
-  return NextResponse.json({ pieceId, title, claimCode, firstHash: hash }, { status: 201 });
+  return NextResponse.json(
+    { pieceId, title, claimCode, firstHash: hash },
+    { status: 201 },
+  );
 }
 
 export async function GET() {
   const { rows } = await pool.query(
-    "SELECT id, title, claimed_at FROM pieces ORDER BY created_at DESC LIMIT 50"
+    "SELECT id, title, claimed_at FROM pieces WHERE title NOT LIKE '[DEMO]%' ORDER BY created_at DESC LIMIT 50",
   );
   return NextResponse.json({ pieces: rows });
 }
