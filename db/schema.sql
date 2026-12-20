@@ -30,3 +30,8 @@ CREATE TABLE events (
   UNIQUE (piece_id, seq)
 );
 
+CREATE TABLE photos (
+  hash TEXT PRIMARY KEY,
+  data BYTEA NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);

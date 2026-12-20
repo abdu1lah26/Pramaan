@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { addToOutbox, listOutbox, type OutboxItem } from "@/lib/outbox";
 import { syncOutbox } from "@/lib/sync";
+import { compressImage } from "@/lib/image";
 
 type PieceLite = { id: string; title: string };
 
@@ -14,7 +15,7 @@ const KINDS = [
   { value: "finished", label: "Weaving finished" },
 ];
 
-async function sha256Hex(file: File): Promise<string> {
+async function sha256Hex(file: Blob): Promise<string> {
   const buf = await file.arrayBuffer();
   const digest = await crypto.subtle.digest("SHA-256", buf);
   return Array.from(new Uint8Array(digest))
@@ -81,8 +82,13 @@ export default function ArtisanPage() {
     if (!pieceId) return;
     setBusy(true);
     try {
-      const photoHash = photo ? await sha256Hex(photo) : "";
-      await addToOutbox({ pieceId, kind, note: note.trim(), photoHash });
+      let photoBlob: Blob | undefined;
+      let photoHash = "";
+      if (photo) {
+        photoBlob = await compressImage(photo);
+        photoHash = await sha256Hex(photoBlob);
+      }
+      await addToOutbox({ pieceId, kind, note: note.trim(), photoHash, photo: photoBlob });
       setNote("");
       setPhoto(null);
       await refreshOutbox();

@@ -17,6 +17,36 @@ export async function syncOutbox(): Promise<SyncSummary> {
     const pending = (await listOutbox()).filter((i) => i.status === "pending");
 
     for (const item of pending) {
+      if (item.photo && item.photoHash && !item.photoUploaded) {
+        let up: Response;
+        try {
+          up = await fetch(`/api/photos/${item.photoHash}`, {
+            method: "PUT",
+            headers: { "Content-Type": "image/jpeg" },
+            body: item.photo,
+          });
+        } catch {
+          summary.stoppedEarly = true;
+          break;
+        }
+        if (up.ok) {
+          await updateOutboxItem(item.eventId, { photoUploaded: true });
+        } else if (up.status >= 500 || up.status === 429 || up.status === 408) {
+          summary.stoppedEarly = true;
+          break;
+        } else {
+          const d = await up.json().catch(() => ({}));
+          await updateOutboxItem(item.eventId, {
+            status: "failed",
+            error:
+              typeof d.error === "string"
+                ? d.error
+                : `Photo upload failed (HTTP ${up.status})`,
+          });
+          summary.failed++;
+          continue;
+        }
+      }
       let res: Response;
       try {
         res = await fetch(`/api/pieces/${item.pieceId}/events`, {
@@ -36,7 +66,11 @@ export async function syncOutbox(): Promise<SyncSummary> {
       }
 
       if (res.ok) {
-        await updateOutboxItem(item.eventId, { status: "synced", error: undefined });
+        await updateOutboxItem(item.eventId, {
+          status: "synced",
+          error: undefined,
+          photo: undefined,
+        });
         summary.synced++;
         continue;
       }
@@ -49,7 +83,8 @@ export async function syncOutbox(): Promise<SyncSummary> {
       const data = await res.json().catch(() => ({}));
       await updateOutboxItem(item.eventId, {
         status: "failed",
-        error: typeof data.error === "string" ? data.error : `HTTP ${res.status}`,
+        error:
+          typeof data.error === "string" ? data.error : `HTTP ${res.status}`,
       });
       summary.failed++;
     }

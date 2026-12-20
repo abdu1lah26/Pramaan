@@ -114,6 +114,15 @@ export default async function PiecePage({
               <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full bg-stone-700" />
               <p className="font-medium">{label(r.kind)}</p>
               {r.note ? <p className="text-sm text-stone-700">{r.note}</p> : null}
+              {r.photo_hash ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/photos/${r.photo_hash}`}
+                  alt={label(r.kind)}
+                  loading="lazy"
+                  className="mt-2 w-full rounded-lg border border-stone-200"
+                />
+              ) : null}
               <p className="text-xs text-stone-500">
                 {new Date(r.captured_at).toLocaleString("en-IN", {
                   timeZone: "Asia/Kolkata",

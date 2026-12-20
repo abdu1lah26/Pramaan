@@ -8,6 +8,8 @@ export interface OutboxItem {
   kind: string;
   note: string;
   photoHash: string;
+  photo?: Blob;
+  photoUploaded?: boolean;
   capturedAt: string;
   createdAt: number;
   status: OutboxStatus;
@@ -37,7 +39,7 @@ function getDb() {
 }
 
 export async function addToOutbox(
-  input: Pick<OutboxItem, "pieceId" | "kind" | "note" | "photoHash">
+  input: Pick<OutboxItem, "pieceId" | "kind" | "note" | "photoHash" | "photo">
 ): Promise<OutboxItem> {
   const item: OutboxItem = {
     ...input,
@@ -58,7 +60,7 @@ export async function listOutbox(): Promise<OutboxItem[]> {
 
 export async function updateOutboxItem(
   eventId: string,
-  patch: Partial<Pick<OutboxItem, "status" | "error">>
+  patch: Partial<Pick<OutboxItem, "status" | "error" | "photoUploaded" | "photo">>
 ) {
   const db = await getDb();
   const item = await db.get("outbox", eventId);
