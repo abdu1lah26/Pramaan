@@ -1,14 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { fetchMe } from "@/lib/me";
 
 type Created = { pieceId: string; title: string; claimCode: string };
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<Created | null>(null);
+
+  useEffect(() => {
+    fetchMe().then((result) => {
+      if (result.status === "anon") {
+        router.replace("/login?next=/register");
+      }
+    });
+  }, [router]);
 
   async function register() {
     setBusy(true);
@@ -20,6 +31,10 @@ export default function RegisterPage() {
         body: JSON.stringify({ title }),
       });
       const data = await res.json();
+      if (res.status === 401) {
+        router.replace("/login?next=/register");
+        return;
+      }
       if (!res.ok) {
         setError(data.error ?? "Could not register the saree");
         return;

@@ -8,13 +8,15 @@ export interface SyncSummary {
   stoppedEarly: boolean;
 }
 
-export async function syncOutbox(): Promise<SyncSummary> {
+export async function syncOutbox(artisanId: string): Promise<SyncSummary> {
   const summary: SyncSummary = { synced: 0, failed: 0, stoppedEarly: false };
   if (running) return summary;
   running = true;
 
   try {
-    const pending = (await listOutbox()).filter((i) => i.status === "pending");
+    const pending = (await listOutbox(artisanId)).filter(
+      (i) => i.status === "pending",
+    );
 
     for (const item of pending) {
       if (item.photo && item.photoHash && !item.photoUploaded) {

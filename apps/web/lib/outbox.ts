@@ -10,6 +10,7 @@ export interface OutboxItem {
   photoHash: string;
   photo?: Blob;
   photoUploaded?: boolean;
+  artisanId?: string;
   capturedAt: string;
   createdAt: number;
   status: OutboxStatus;
@@ -39,7 +40,10 @@ function getDb() {
 }
 
 export async function addToOutbox(
-  input: Pick<OutboxItem, "pieceId" | "kind" | "note" | "photoHash" | "photo">
+  input: Pick<
+    OutboxItem,
+    "pieceId" | "kind" | "note" | "photoHash" | "photo" | "artisanId"
+  >
 ): Promise<OutboxItem> {
   const item: OutboxItem = {
     ...input,
@@ -53,9 +57,10 @@ export async function addToOutbox(
   return item;
 }
 
-export async function listOutbox(): Promise<OutboxItem[]> {
+export async function listOutbox(artisanId?: string): Promise<OutboxItem[]> {
   const db = await getDb();
-  return db.getAllFromIndex("outbox", "by-created");
+  const all = await db.getAllFromIndex("outbox", "by-created");
+  return artisanId ? all.filter((item) => item.artisanId === artisanId) : all;
 }
 
 export async function updateOutboxItem(

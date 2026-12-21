@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { fetchMe, setCachedMe, type Me } from "@/lib/me";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -12,7 +14,24 @@ const LINKS = [
 
 export default function Nav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [me, setMe] = useState<Me | null>(null);
+
+  useEffect(() => {
+    fetchMe().then((result) => setMe(result.me));
+  }, [pathname]);
+
   if (pathname.startsWith("/p/")) return null;
+
+  async function logout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Clear the local identity even when offline; the server cookie may remain.
+    }
+    setCachedMe(null);
+    router.replace("/login");
+  }
 
   return (
     <nav className="sticky top-0 z-10 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
@@ -32,6 +51,26 @@ export default function Nav() {
             </Link>
           );
         })}
+        <span className="ml-auto flex items-center gap-2 whitespace-nowrap pl-3">
+          {me ? (
+            <>
+              <span className="text-stone-700">{me.name}</span>
+              <button
+                onClick={logout}
+                className="rounded-full border border-stone-300 px-3 py-1 text-stone-600"
+              >
+                Switch
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded-full bg-stone-800 px-3 py-1 text-white"
+            >
+              Log in
+            </Link>
+          )}
+        </span>
       </div>
     </nav>
   );

@@ -1,9 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useRouter } from "next/navigation";
 import { addToOutbox, listOutbox, type OutboxItem } from "@/lib/outbox";
 import { syncOutbox } from "@/lib/sync";
 import { compressImage } from "@/lib/image";
+import { fetchMe, type Me } from "@/lib/me";
 
 type PieceLite = { id: string; title: string; finished?: boolean };
 
@@ -15,6 +22,28 @@ const KINDS = [
   { value: "finished", label: "Weaving finished" },
 ];
 
+function subscribeOnline(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
+function getOnline() {
+  return navigator.onLine;
+}
+
+function subscribePieceQuery(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+}
+
+function getPieceQuery() {
+  return new URLSearchParams(window.location.search).get("piece") ?? "";
+}
+
 async function sha256Hex(file: Blob): Promise<string> {
   const buf = await file.arrayBuffer();
   const digest = await crypto.subtle.digest("SHA-256", buf);
@@ -24,67 +53,98 @@ async function sha256Hex(file: Blob): Promise<string> {
 }
 
 export default function ArtisanPage() {
-  const [pieces, setPieces] = useState<PieceLite[]>([]);
-  const [pieceId, setPieceId] = useState("");
+  const router = useRouter();
+  const [me, setMe] = useState<Me | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [piecesState, setPiecesState] = useState<{
+    artisanId: string;
+    items: PieceLite[];
+  }>({ artisanId: "", items: [] });
+  const urlPieceId = useSyncExternalStore(
+    subscribePieceQuery,
+    getPieceQuery,
+    () => "",
+  );
+  const [selectedPieceId, setSelectedPieceId] = useState<string | null>(null);
+  const pieceId = selectedPieceId ?? urlPieceId;
   const [kind, setKind] = useState(KINDS[0].value);
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
-  const [outbox, setOutbox] = useState<OutboxItem[]>([]);
-  const [online, setOnline] = useState(true);
+  const [outboxState, setOutboxState] = useState<{
+    artisanId: string;
+    items: OutboxItem[];
+  }>({ artisanId: "", items: [] });
+  const pieces =
+    me && piecesState.artisanId === me.id ? piecesState.items : [];
+  const outbox =
+    me && outboxState.artisanId === me.id ? outboxState.items : [];
+  const online = useSyncExternalStore(subscribeOnline, getOnline, () => true);
   const [busy, setBusy] = useState(false);
 
-  const refreshOutbox = useCallback(async () => {
-    setOutbox((await listOutbox()).reverse());
-  }, []);
-
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get("piece");
-    if (fromUrl) setPieceId(fromUrl);
-  }, []);
+    fetchMe().then((result) => {
+      if (result.status === "anon") {
+        router.replace("/login?next=/artisan");
+        return;
+      }
+      setMe(result.me);
+      setAuthChecked(true);
+    });
+  }, [router]);
+
+  const refreshOutbox = useCallback(async () => {
+    if (!me) return;
+    setOutboxState({
+      artisanId: me.id,
+      items: (await listOutbox(me.id)).reverse(),
+    });
+  }, [me]);
 
   const runSync = useCallback(async () => {
-    if (!navigator.onLine) return;
-    await syncOutbox();
+    if (!me || !navigator.onLine) return;
+    await syncOutbox(me.id);
     await refreshOutbox();
-  }, [refreshOutbox]);
+  }, [me, refreshOutbox]);
 
-  // load pieces (fall back to the last cached list when offline)
   useEffect(() => {
-    (async () => {
+    if (!me) return;
+    const key = `pramaan:pieces:${me.id}`;
+    void (async () => {
       try {
         const res = await fetch("/api/pieces");
+        if (res.status === 401) {
+          router.replace("/login?next=/artisan");
+          return;
+        }
         const data = await res.json();
-        setPieces(data.pieces);
-        localStorage.setItem("pramaan:pieces", JSON.stringify(data.pieces));
+        setPiecesState({ artisanId: me.id, items: data.pieces });
+        localStorage.setItem(key, JSON.stringify(data.pieces));
       } catch {
-        const cached = localStorage.getItem("pramaan:pieces");
-        if (cached) setPieces(JSON.parse(cached));
+        const cached = localStorage.getItem(key);
+        if (cached) {
+          setPiecesState({ artisanId: me.id, items: JSON.parse(cached) });
+        }
       }
     })();
-    refreshOutbox();
-  }, [refreshOutbox]);
+    void listOutbox(me.id).then((items) =>
+      setOutboxState({ artisanId: me.id, items: items.reverse() }),
+    );
+  }, [me, router]);
 
-  // online / offline indicator + automatic sync
   useEffect(() => {
-    setOnline(navigator.onLine);
     const on = () => {
-      setOnline(true);
       runSync();
     };
-    const off = () => setOnline(false);
     window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    runSync();
     const timer = setInterval(runSync, 15000);
     return () => {
       window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
       clearInterval(timer);
     };
   }, [runSync]);
 
   async function save() {
-    if (!pieceId) return;
+    if (!pieceId || !me) return;
     setBusy(true);
     try {
       let photoBlob: Blob | undefined;
@@ -93,7 +153,14 @@ export default function ArtisanPage() {
         photoBlob = await compressImage(photo);
         photoHash = await sha256Hex(photoBlob);
       }
-      await addToOutbox({ pieceId, kind, note: note.trim(), photoHash, photo: photoBlob });
+      await addToOutbox({
+        pieceId,
+        kind,
+        note: note.trim(),
+        photoHash,
+        photo: photoBlob,
+        artisanId: me.id,
+      });
       setNote("");
       setPhoto(null);
       await refreshOutbox();
@@ -103,17 +170,34 @@ export default function ArtisanPage() {
     }
   }
 
-  const pending = outbox.filter((o) => o.status === "pending").length;
-  const titleOf = (id: string) => pieces.find((p) => p.id === id)?.title ?? id.slice(0, 8);
+  if (!authChecked) {
+    return <main className="p-6 text-sm text-stone-500">Loading…</main>;
+  }
+  if (!me) {
+    return (
+      <main className="mx-auto max-w-md p-6 text-sm text-stone-700">
+        You are offline and not logged in on this phone. Connect to the internet once and log in.
+      </main>
+    );
+  }
+
+  const pending = outbox.filter((item) => item.status === "pending").length;
+  const titleOf = (id: string) =>
+    pieces.find((piece) => piece.id === id)?.title ?? id.slice(0, 8);
 
   return (
     <main className="min-h-screen bg-stone-50 text-neutral-900">
       <div className="mx-auto max-w-md px-5 py-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold">Artisan · Log a step</h1>
+          <div>
+            <h1 className="text-xl font-semibold">Log a step</h1>
+            <p className="text-sm text-stone-600">{me.name}</p>
+          </div>
           <span
             className={`rounded-full px-3 py-1 text-xs font-medium ${
-              online ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+              online
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-amber-100 text-amber-800"
             }`}
           >
             {online ? "Online" : "Offline"}
@@ -125,31 +209,37 @@ export default function ArtisanPage() {
             Saree
             <select
               value={pieceId}
-              onChange={(e) => setPieceId(e.target.value)}
+              onChange={(event) => setSelectedPieceId(event.target.value)}
               className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-3"
             >
               <option value="">Select a saree you are weaving…</option>
               {pieces
-                .filter((p) => !p.finished || p.id === pieceId)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                    {p.finished ? " (finished)" : ""}
+                .filter((piece) => !piece.finished || piece.id === pieceId)
+                .map((piece) => (
+                  <option key={piece.id} value={piece.id}>
+                    {piece.title}
+                    {piece.finished ? " (finished)" : ""}
                   </option>
                 ))}
             </select>
           </label>
 
+          {pieces.length === 0 ? (
+            <a href="/register" className="block text-sm text-stone-700 underline">
+              You have no sarees yet. Register one →
+            </a>
+          ) : null}
+
           <label className="block text-sm">
             Step
             <select
               value={kind}
-              onChange={(e) => setKind(e.target.value)}
+              onChange={(event) => setKind(event.target.value)}
               className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-3"
             >
-              {KINDS.map((k) => (
-                <option key={k.value} value={k.value}>
-                  {k.label}
+              {KINDS.map((step) => (
+                <option key={step.value} value={step.value}>
+                  {step.label}
                 </option>
               ))}
             </select>
@@ -161,7 +251,9 @@ export default function ArtisanPage() {
               type="file"
               accept="image/*"
               capture="environment"
-              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+              onChange={(event) =>
+                setPhoto(event.target.files?.[0] ?? null)
+              }
               className="mt-1 block w-full text-sm"
             />
           </label>
@@ -170,7 +262,7 @@ export default function ArtisanPage() {
             Note (optional)
             <input
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(event) => setNote(event.target.value)}
               className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-3"
             />
           </label>
@@ -204,25 +296,33 @@ export default function ArtisanPage() {
           </button>
         </div>
         <ul className="mt-2 space-y-2">
-          {outbox.map((o) => (
-            <li key={o.eventId} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
+          {outbox.map((item) => (
+            <li
+              key={item.eventId}
+              className="rounded-lg border border-stone-200 bg-white p-3 text-sm"
+            >
               <div className="flex justify-between">
-                <span className="font-medium">{titleOf(o.pieceId)}</span>
+                <span className="font-medium">{titleOf(item.pieceId)}</span>
                 <span
                   className={
-                    o.status === "pending"
+                    item.status === "pending"
                       ? "text-amber-700"
-                      : o.status === "synced"
-                      ? "text-emerald-700"
-                      : "text-red-700"
+                      : item.status === "synced"
+                        ? "text-emerald-700"
+                        : "text-red-700"
                   }
                 >
-                  {o.status}
+                  {item.status}
                 </span>
               </div>
-              <p className="text-stone-600">{KINDS.find((k) => k.value === o.kind)?.label ?? o.kind}</p>
-              {o.note ? <p className="text-stone-500">{o.note}</p> : null}
-              {o.error ? <p className="text-xs text-red-600">{o.error}</p> : null}
+              <p className="text-stone-600">
+                {KINDS.find((step) => step.value === item.kind)?.label ??
+                  item.kind}
+              </p>
+              {item.note ? <p className="text-stone-500">{item.note}</p> : null}
+              {item.error ? (
+                <p className="text-xs text-red-600">{item.error}</p>
+              ) : null}
             </li>
           ))}
         </ul>
