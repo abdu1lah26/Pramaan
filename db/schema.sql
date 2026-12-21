@@ -2,6 +2,9 @@ CREATE TABLE artisans (
   id UUID PRIMARY KEY,
   name TEXT NOT NULL,
   group_name TEXT,
+  pin_hash TEXT,
+  failed_attempts INT NOT NULL DEFAULT 0,
+  locked_until TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
