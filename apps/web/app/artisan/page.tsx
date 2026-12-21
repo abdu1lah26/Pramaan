@@ -5,7 +5,7 @@ import { addToOutbox, listOutbox, type OutboxItem } from "@/lib/outbox";
 import { syncOutbox } from "@/lib/sync";
 import { compressImage } from "@/lib/image";
 
-type PieceLite = { id: string; title: string };
+type PieceLite = { id: string; title: string; finished?: boolean };
 
 const KINDS = [
   { value: "warp_set", label: "Warp threads set" },
@@ -128,12 +128,15 @@ export default function ArtisanPage() {
               onChange={(e) => setPieceId(e.target.value)}
               className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-3"
             >
-              <option value="">Select a saree…</option>
-              {pieces.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
+              <option value="">Select a saree you are weaving…</option>
+              {pieces
+                .filter((p) => !p.finished || p.id === pieceId)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                    {p.finished ? " (finished)" : ""}
+                  </option>
+                ))}
             </select>
           </label>
 

@@ -77,7 +77,12 @@ export async function POST(req: Request) {
 
 export async function GET() {
   const { rows } = await pool.query(
-    "SELECT id, title, claimed_at FROM pieces WHERE title NOT LIKE '[DEMO]%' ORDER BY created_at DESC LIMIT 50",
+    `SELECT p.id, p.title, p.claimed_at,
+            EXISTS (SELECT 1 FROM events e WHERE e.piece_id = p.id AND e.kind = 'finished') AS finished
+     FROM pieces p
+     WHERE p.title NOT LIKE '[DEMO]%'
+     ORDER BY p.created_at DESC
+     LIMIT 50`,
   );
   return NextResponse.json({ pieces: rows });
 }
