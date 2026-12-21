@@ -63,7 +63,9 @@ export default function RegisterPage() {
 
         {created ? (
           <div className="mt-6 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
-            <p className="font-semibold text-emerald-900">{created.title} is registered</p>
+            <p className="font-semibold text-emerald-900">
+              {created.title} is registered
+            </p>
 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -72,21 +74,31 @@ export default function RegisterPage() {
               className="mx-auto mt-3 h-56 w-56 rounded-lg bg-white p-2"
             />
 
-            <p className="mt-3 text-center text-xs text-stone-600">Secret claim code (print inside the tag)</p>
+            <p className="mt-3 text-center text-xs text-stone-600">
+              Secret claim code (print inside the tag)
+            </p>
             <p className="mt-1 text-center font-mono text-2xl font-semibold tracking-wider">
               {created.claimCode}
             </p>
             <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
-              Save this code now. It is shown only once, because the server keeps just a scrambled
-              version of it.
+              Save this code now. It is shown only once, because the server
+              keeps just a scrambled version of it.
             </p>
 
-            <a
-              href={`/p/${created.pieceId}`}
-              className="mt-3 block text-center text-sm text-stone-700 underline"
-            >
-              Open buyer page
-            </a>
+            <div className="mt-4 space-y-2">
+              <a
+                href={`/artisan?piece=${created.pieceId}`}
+                className="block rounded-lg bg-stone-800 py-3 text-center text-sm font-medium text-white"
+              >
+                Next: log the making steps →
+              </a>
+              <a
+                href={`/p/${created.pieceId}`}
+                className="block rounded-lg border border-stone-300 bg-white py-3 text-center text-sm"
+              >
+                Preview the buyer page
+              </a>
+            </div>
           </div>
         ) : null}
       </div>

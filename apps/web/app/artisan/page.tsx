@@ -37,6 +37,11 @@ export default function ArtisanPage() {
     setOutbox((await listOutbox()).reverse());
   }, []);
 
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("piece");
+    if (fromUrl) setPieceId(fromUrl);
+  }, []);
+
   const runSync = useCallback(async () => {
     if (!navigator.onLine) return;
     await syncOutbox();
@@ -174,6 +179,14 @@ export default function ArtisanPage() {
           >
             {busy ? "Saving…" : "Save step"}
           </button>
+          {pieceId ? (
+            <a
+              href={`/p/${pieceId}`}
+              className="block pt-1 text-center text-sm text-stone-600 underline"
+            >
+              See what the buyer sees →
+            </a>
+          ) : null}
         </div>
 
         <div className="mt-6 flex items-center justify-between">
