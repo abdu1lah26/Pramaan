@@ -31,7 +31,12 @@ export async function syncOutbox(): Promise<SyncSummary> {
         }
         if (up.ok) {
           await updateOutboxItem(item.eventId, { photoUploaded: true });
-        } else if (up.status >= 500 || up.status === 429 || up.status === 408) {
+        } else if (
+          up.status >= 500 ||
+          up.status === 401 ||
+          up.status === 429 ||
+          up.status === 408
+        ) {
           summary.stoppedEarly = true;
           break;
         } else {
@@ -75,7 +80,12 @@ export async function syncOutbox(): Promise<SyncSummary> {
         continue;
       }
 
-      if (res.status >= 500 || res.status === 429 || res.status === 408) {
+      if (
+        res.status >= 500 ||
+        res.status === 401 ||
+        res.status === 429 ||
+        res.status === 408
+      ) {
         summary.stoppedEarly = true; // server trouble: retry later
         break;
       }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { pool } from "@/lib/db";
 import { getKeys } from "@/lib/keys";
+import { getSessionArtisanId } from "@/lib/session";
 import {
   GENESIS_HASH,
   hashEvent,
@@ -10,16 +11,17 @@ import {
   hashClaimCode,
 } from "../../../../../packages/core/src";
 
-const DEMO_ARTISAN_ID = "11111111-1111-1111-1111-111111111111";
-
 export async function POST(req: Request) {
+  const artisanId = await getSessionArtisanId();
+  if (!artisanId) {
+    return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+  }
+
   const body = await req.json().catch(() => ({}));
   const title = typeof body.title === "string" ? body.title.trim() : "";
   if (!title) {
     return NextResponse.json({ error: "title is required" }, { status: 400 });
   }
-  const artisanId =
-    typeof body.artisanId === "string" ? body.artisanId : DEMO_ARTISAN_ID;
 
   const { privateKeyPem } = getKeys();
   const pieceId = randomUUID();
@@ -42,23 +44,12 @@ export async function POST(req: Request) {
     await client.query("BEGIN");
     await client.query(
       "INSERT INTO pieces (id, artisan_id, title, claim_code_hash) VALUES ($1, $2, $3, $4)",
-      [pieceId, artisanId, title, hashClaimCode(claimCode)],
+      [pieceId, artisanId, title, hashClaimCode(claimCode)]
     );
     await client.query(
       `INSERT INTO events (id, piece_id, seq, kind, note, photo_hash, captured_at, prev_hash, hash, signature)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [
-        randomUUID(),
-        pieceId,
-        1,
-        first.kind,
-        first.note,
-        first.photoHash,
-        capturedAt,
-        GENESIS_HASH,
-        hash,
-        signature,
-      ],
+      [randomUUID(), pieceId, 1, first.kind, first.note, first.photoHash, capturedAt, GENESIS_HASH, hash, signature]
     );
     await client.query("COMMIT");
   } catch (err) {
@@ -69,20 +60,22 @@ export async function POST(req: Request) {
   }
 
   // claimCode is returned ONCE here; only its hash is stored.
-  return NextResponse.json(
-    { pieceId, title, claimCode, firstHash: hash },
-    { status: 201 },
-  );
+  return NextResponse.json({ pieceId, title, claimCode, firstHash: hash }, { status: 201 });
 }
 
 export async function GET() {
+  const artisanId = await getSessionArtisanId();
+  if (!artisanId) {
+    return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+  }
   const { rows } = await pool.query(
     `SELECT p.id, p.title, p.claimed_at,
             EXISTS (SELECT 1 FROM events e WHERE e.piece_id = p.id AND e.kind = 'finished') AS finished
      FROM pieces p
-     WHERE p.title NOT LIKE '[DEMO]%'
+     WHERE p.artisan_id = $1 AND p.title NOT LIKE '[DEMO]%'
      ORDER BY p.created_at DESC
      LIMIT 50`,
+    [artisanId]
   );
   return NextResponse.json({ pieces: rows });
 }

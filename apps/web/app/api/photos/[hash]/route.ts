@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { pool } from "@/lib/db";
+import { getSessionArtisanId } from "@/lib/session";
 
 const HASH_RE = /^[0-9a-f]{64}$/;
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -9,6 +10,10 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ hash: string }> }
 ) {
+  if (!(await getSessionArtisanId())) {
+    return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+  }
+
   const { hash } = await params;
   if (!HASH_RE.test(hash)) {
     return NextResponse.json({ error: "invalid hash" }, { status: 400 });
