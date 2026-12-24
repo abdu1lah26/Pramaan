@@ -25,12 +25,14 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/weavers")
-      .then((response) => response.json())
-      .then((data) => setWeavers(data.weavers))
-      .catch(() => setLoadError(true));
+      .then((r) => r.json())
+      .then((d) => setWeavers(d.weavers))
+      .catch(() => setLoadError(true))
+      .finally(() => setLoaded(true));
   }, []);
 
   async function login() {
@@ -75,6 +77,11 @@ export default function LoginPage() {
           {loadError ? (
             <p className="text-sm text-red-700">
               You need a network connection to log in.
+            </p>
+          ) : null}
+          {loaded && !loadError && weavers.length === 0 ? (
+            <p className="text-sm text-amber-700">
+              No weaver accounts found. Please try again later.
             </p>
           ) : null}
 
