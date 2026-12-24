@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 type Weaver = { id: string; name: string; group_name: string | null };
 
 function safeNext(): string {
-  const next = new URLSearchParams(window.location.search).get("next") ?? "/artisan";
+  const next =
+    new URLSearchParams(window.location.search).get("next") ?? "/artisan";
   try {
-    const url = new URL(next, window.location.origin);
-    return url.origin === window.location.origin
-      ? `${url.pathname}${url.search}${url.hash}`
-      : "/artisan";
+    const n =
+      new URLSearchParams(window.location.search).get("next") ?? "/home";
+    return n.startsWith("/") && !n.startsWith("//") ? n : "/home";
   } catch {
     return "/artisan";
   }
@@ -47,7 +47,7 @@ export default function LoginPage() {
         setError(
           data.attemptsLeft !== undefined
             ? `${data.error} ${data.attemptsLeft} tries left.`
-            : data.error ?? "Could not log in",
+            : (data.error ?? "Could not log in"),
         );
         setPin("");
         return;
@@ -67,7 +67,8 @@ export default function LoginPage() {
       <div className="mx-auto max-w-md px-5 py-8">
         <h1 className="text-xl font-semibold">Weaver login</h1>
         <p className="mt-1 text-sm text-stone-600">
-          Choose your name and enter your 4-digit PIN. You stay logged in on this phone.
+          Choose your name and enter your 4-digit PIN. You stay logged in on
+          this phone.
         </p>
 
         <div className="mt-5 space-y-4 rounded-xl border border-stone-300 bg-white p-4">

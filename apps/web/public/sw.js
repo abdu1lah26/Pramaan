@@ -1,7 +1,7 @@
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = `pramaan-shell-${VERSION}`;
 const STATIC_CACHE = `pramaan-static-${VERSION}`;
-const PRECACHE = ["/artisan", "/manifest.webmanifest", "/icon-192.png"];
+const PRECACHE = ["/home", "/manifest.webmanifest", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -40,14 +40,16 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok && url.pathname === "/artisan") {
+          if (res.ok && url.pathname === "/home") {
             const copy = res.clone();
-            caches.open(SHELL_CACHE).then((c) => c.put("/artisan", copy));
+            caches.open(SHELL_CACHE).then((c) => c.put("/home", copy));
           }
           return res;
         })
         .catch(() =>
-          caches.match(req).then((hit) => hit || caches.match("/artisan"))
+          caches
+            .match(url.pathname === "/home" ? "/home" : req)
+            .then((hit) => hit || caches.match("/home"))
         )
     );
     return;

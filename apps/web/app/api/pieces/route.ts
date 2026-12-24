@@ -70,7 +70,9 @@ export async function GET() {
   }
   const { rows } = await pool.query(
     `SELECT p.id, p.title, p.claimed_at,
-            EXISTS (SELECT 1 FROM events e WHERE e.piece_id = p.id AND e.kind = 'finished') AS finished
+            EXISTS (SELECT 1 FROM events e WHERE e.piece_id = p.id AND e.kind = 'finished') AS finished,
+            (SELECT count(*)::int FROM events e WHERE e.piece_id = p.id) AS steps,
+            (SELECT e.kind FROM events e WHERE e.piece_id = p.id ORDER BY e.seq DESC LIMIT 1) AS last_kind
      FROM pieces p
      WHERE p.artisan_id = $1 AND p.title NOT LIKE '[DEMO]%'
      ORDER BY p.created_at DESC
