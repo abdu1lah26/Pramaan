@@ -31,19 +31,16 @@ export default function Landing() {
               {me ? `Continue as ${me.name} →` : "Log in to register sarees and log making steps →"}
             </p>
           </Link>
-
-          <div className="rounded-2xl border border-stone-300 bg-white p-5">
-            <p className="text-lg font-semibold">I have a saree tag</p>
-            <p className="mt-1 text-sm text-stone-600">
-              Scan the QR code on the tag with your phone camera. It opens the saree&apos;s making
-              history and lets you claim it with the secret code inside the tag.
-            </p>
-          </div>
         </div>
 
-        <div className="mt-auto pt-10 text-center">
-          <Link href="/demo" className="text-sm text-stone-500 underline">
-            Judges: watch a forged saree get caught →
+        <div className="mt-6 rounded-2xl border border-stone-300 bg-white p-5">
+          <p className="text-lg font-semibold">Judges: see the buyer side</p>
+          <p className="mt-1 text-sm text-stone-600">
+            Buyers never open this site. They scan the QR on the tag with their own phone camera.
+            Try it here: create a sample saree, then watch a forged history get caught.
+          </p>
+          <Link href="/demo" className="mt-3 inline-block text-sm text-stone-800 underline">
+            Open the buyer view and forgery demo →
           </Link>
         </div>
       </div>
