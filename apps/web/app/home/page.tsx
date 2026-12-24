@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchMe, setCachedMe, type Me } from "@/lib/me";
 import { syncOutbox } from "@/lib/sync";
 import SareeList from "./SareeList";
+import NewSaree from "./NewSaree";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type View = { kind: "list" } | { kind: "new" } | { kind: "saree"; id: string };
 
@@ -79,11 +81,13 @@ export default function HomePage() {
     window.location.hash = hash;
   };
 
-  if (!authChecked) return <main className="p-6 text-sm text-stone-500">Loading…</main>;
+  if (!authChecked)
+    return <main className="p-6 text-sm text-stone-500">Loading…</main>;
   if (!me) {
     return (
       <main className="mx-auto max-w-md p-6 text-sm text-stone-700">
-        You are offline and not logged in on this phone. Connect to the internet once and log in.
+        You are offline and not logged in on this phone. Connect to the internet
+        once and log in.
       </main>
     );
   }
@@ -93,18 +97,25 @@ export default function HomePage() {
       <div className="mx-auto max-w-md px-5 py-5">
         <header className="flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-widest text-stone-500">Pramaan</p>
+            <p className="text-xs uppercase tracking-widest text-stone-500">
+              Pramaan
+            </p>
             <p className="text-lg font-semibold">{me.name}</p>
           </div>
           <div className="flex items-center gap-2">
             <span
               className={`rounded-full px-3 py-1 text-xs font-medium ${
-                online ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                online
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-amber-100 text-amber-800"
               }`}
             >
               {online ? "Online" : "Offline"}
             </span>
-            <button onClick={logout} className="rounded-full border border-stone-300 px-3 py-1 text-xs text-stone-600">
+            <button
+              onClick={logout}
+              className="rounded-full border border-stone-300 px-3 py-1 text-xs text-stone-600"
+            >
               Switch
             </button>
           </div>
@@ -112,14 +123,24 @@ export default function HomePage() {
 
         <div className="mt-5">
           {view.kind === "list" ? (
-            <SareeList me={me} tick={tick} onOpen={(id) => go(id)} onNew={() => go("new")} />
+            <SareeList
+              me={me}
+              tick={tick}
+              onOpen={(id) => go(id)}
+              onNew={() => go("new")}
+            />
+          ) : view.kind === "new" ? (
+            <NewSaree onBack={() => go("list")} onOpen={(id) => go(id)} />
           ) : (
             <div>
-              <button onClick={() => go("list")} className="text-sm text-stone-600 underline">
+              <button
+                onClick={() => go("list")}
+                className="text-sm text-stone-600 underline"
+              >
                 ← My sarees
               </button>
               <p className="mt-4 rounded-xl border border-dashed border-stone-300 p-4 text-sm text-stone-500">
-                {view.kind === "new" ? "New saree screen: built in the next step." : "Saree screen: built in the step after."}
+                Saree screen: built in the next step.
               </p>
             </div>
           )}

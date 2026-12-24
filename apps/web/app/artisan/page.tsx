@@ -225,7 +225,7 @@ export default function ArtisanPage() {
           </label>
 
           {pieces.length === 0 ? (
-            <a href="/register" className="block text-sm text-stone-700 underline">
+            <a href="/home#new"className="block text-sm text-stone-700 underline">
               You have no sarees yet. Register one →
             </a>
           ) : null}

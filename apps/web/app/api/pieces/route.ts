@@ -10,18 +10,29 @@ import {
   generateClaimCode,
   hashClaimCode,
 } from "../../../../../packages/core/src";
+import { isWeaveType, buildTitle } from "@/lib/weaves";
 
 export async function POST(req: Request) {
   const artisanId = await getSessionArtisanId();
   if (!artisanId) {
-    return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Please log in first." },
+      { status: 401 },
+    );
   }
 
   const body = await req.json().catch(() => ({}));
-  const title = typeof body.title === "string" ? body.title.trim() : "";
-  if (!title) {
-    return NextResponse.json({ error: "title is required" }, { status: 400 });
+  const weave = typeof body.weave === "string" ? body.weave : "";
+  if (!isWeaveType(weave)) {
+    return NextResponse.json(
+      { error: "Choose a saree type from the list." },
+      { status: 400 },
+    );
   }
+  const title = buildTitle(
+    weave,
+    typeof body.label === "string" ? body.label : "",
+  );
 
   const { privateKeyPem } = getKeys();
   const pieceId = randomUUID();
@@ -44,12 +55,23 @@ export async function POST(req: Request) {
     await client.query("BEGIN");
     await client.query(
       "INSERT INTO pieces (id, artisan_id, title, claim_code_hash) VALUES ($1, $2, $3, $4)",
-      [pieceId, artisanId, title, hashClaimCode(claimCode)]
+      [pieceId, artisanId, title, hashClaimCode(claimCode)],
     );
     await client.query(
       `INSERT INTO events (id, piece_id, seq, kind, note, photo_hash, captured_at, prev_hash, hash, signature)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [randomUUID(), pieceId, 1, first.kind, first.note, first.photoHash, capturedAt, GENESIS_HASH, hash, signature]
+      [
+        randomUUID(),
+        pieceId,
+        1,
+        first.kind,
+        first.note,
+        first.photoHash,
+        capturedAt,
+        GENESIS_HASH,
+        hash,
+        signature,
+      ],
     );
     await client.query("COMMIT");
   } catch (err) {
@@ -60,13 +82,19 @@ export async function POST(req: Request) {
   }
 
   // claimCode is returned ONCE here; only its hash is stored.
-  return NextResponse.json({ pieceId, title, claimCode, firstHash: hash }, { status: 201 });
+  return NextResponse.json(
+    { pieceId, title, claimCode, firstHash: hash },
+    { status: 201 },
+  );
 }
 
 export async function GET() {
   const artisanId = await getSessionArtisanId();
   if (!artisanId) {
-    return NextResponse.json({ error: "Please log in first." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Please log in first." },
+      { status: 401 },
+    );
   }
   const { rows } = await pool.query(
     `SELECT p.id, p.title, p.claimed_at,
@@ -77,7 +105,7 @@ export async function GET() {
      WHERE p.artisan_id = $1 AND p.title NOT LIKE '[DEMO]%'
      ORDER BY p.created_at DESC
      LIMIT 50`,
-    [artisanId]
+    [artisanId],
   );
   return NextResponse.json({ pieces: rows });
 }

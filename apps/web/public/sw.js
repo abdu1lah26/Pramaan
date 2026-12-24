@@ -1,4 +1,4 @@
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL_CACHE = `pramaan-shell-${VERSION}`;
 const STATIC_CACHE = `pramaan-static-${VERSION}`;
 const PRECACHE = ["/home", "/manifest.webmanifest", "/icon-192.png"];
@@ -55,8 +55,28 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Built JS/CSS (hashed file names) and icons: cache first
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icon-")) {
+  // Prefer current Next.js assets online; use cached copies only when offline.
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(STATIC_CACHE).then((c) => c.put(req, copy)));
+          }
+          return res;
+        })
+        .catch(async (error) => {
+          const cached = await caches.match(req);
+          if (cached) return cached;
+          throw error;
+        }),
+    );
+    return;
+  }
+
+  // Icons: cache first
+  if (url.pathname.startsWith("/icon-")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>
@@ -67,8 +87,8 @@ self.addEventListener("fetch", (event) => {
               caches.open(STATIC_CACHE).then((c) => c.put(req, copy));
             }
             return res;
-          })
-      )
+          }),
+      ),
     );
   }
 });
