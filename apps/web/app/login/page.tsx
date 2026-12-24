@@ -1,62 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-
-type Weaver = { id: string; name: string; group_name: string | null };
+import { useState } from "react";
 
 function safeNext(): string {
-  const next =
-    new URLSearchParams(window.location.search).get("next") ?? "/artisan";
-  try {
-    const n =
-      new URLSearchParams(window.location.search).get("next") ?? "/home";
-    return n.startsWith("/") && !n.startsWith("//") ? n : "/home";
-  } catch {
-    return "/artisan";
-  }
+  const n = new URLSearchParams(window.location.search).get("next") ?? "/home";
+  return n.startsWith("/") && !n.startsWith("//") ? n : "/home";
 }
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [weavers, setWeavers] = useState<Weaver[]>([]);
-  const [artisanId, setArtisanId] = useState("");
+  const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [loadError, setLoadError] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/auth/weavers")
-      .then((r) => r.json())
-      .then((d) => setWeavers(d.weavers))
-      .catch(() => setLoadError(true))
-      .finally(() => setLoaded(true));
-  }, []);
 
   async function login() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/auth/login", {
+      const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artisanId, pin }),
+        body: JSON.stringify({ phone, pin }),
       });
-      const data = await response.json();
-      if (!response.ok) {
+      const data = await res.json();
+      if (!res.ok) {
         setError(
           data.attemptsLeft !== undefined
             ? `${data.error} ${data.attemptsLeft} tries left.`
-            : (data.error ?? "Could not log in"),
+            : data.error ?? "Could not log in"
         );
         setPin("");
         return;
       }
-      setArtisanId("");
-      setPin("");
-      router.replace(safeNext());
+      window.location.href = safeNext();
     } catch {
       setError("You need a network connection to log in.");
     } finally {
@@ -66,49 +42,31 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen bg-stone-50 text-neutral-900">
-      <div className="mx-auto max-w-md px-5 py-8">
-        <h1 className="text-xl font-semibold">Weaver login</h1>
+      <div className="mx-auto max-w-md px-5 py-10">
+        <p className="text-xs uppercase tracking-widest text-stone-500">Pramaan</p>
+        <h1 className="mt-1 text-2xl font-semibold">Weaver login</h1>
         <p className="mt-1 text-sm text-stone-600">
-          Choose your name and enter your 4-digit PIN. You stay logged in on
-          this phone.
+          Enter your mobile number and 4-digit PIN. You stay logged in on this phone.
         </p>
 
         <div className="mt-5 space-y-4 rounded-xl border border-stone-300 bg-white p-4">
-          {loadError ? (
-            <p className="text-sm text-red-700">
-              You need a network connection to log in.
-            </p>
-          ) : null}
-          {loaded && !loadError && weavers.length === 0 ? (
-            <p className="text-sm text-amber-700">
-              No weaver accounts found. Please try again later.
-            </p>
-          ) : null}
-
           <label className="block text-sm">
-            Who are you?
-            <select
-              value={artisanId}
-              onChange={(event) => setArtisanId(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-3"
-            >
-              <option value="">Select your name…</option>
-              {weavers.map((weaver) => (
-                <option key={weaver.id} value={weaver.id}>
-                  {weaver.name}
-                  {weaver.group_name ? ` · ${weaver.group_name}` : ""}
-                </option>
-              ))}
-            </select>
+            Mobile number
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="10-digit number"
+              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-3 text-lg tracking-wide"
+            />
           </label>
 
           <label className="block text-sm">
             PIN
             <input
               value={pin}
-              onChange={(event) =>
-                setPin(event.target.value.replace(/\D/g, "").slice(0, 4))
-              }
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
               inputMode="numeric"
               type="password"
               autoComplete="off"
@@ -119,7 +77,7 @@ export default function LoginPage() {
 
           <button
             onClick={login}
-            disabled={busy || !artisanId || pin.length !== 4}
+            disabled={busy || phone.length !== 10 || pin.length !== 4}
             className="w-full rounded-lg bg-stone-800 py-3 text-white disabled:opacity-50"
           >
             {busy ? "Checking…" : "Log in"}
@@ -127,15 +85,18 @@ export default function LoginPage() {
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
         </div>
 
-        <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
-          <p className="font-semibold">Demo accounts (prototype only)</p>
-          <p className="mt-1">
-            Ramesh Yadav: 4821 · Shabnam Ansari: 7364 · Kailash Maurya: 2950
+        <details className="mt-6 rounded-xl border border-stone-300 bg-white p-4 text-sm">
+          <summary className="cursor-pointer font-medium text-stone-700">Judges: demo logins</summary>
+          <ul className="mt-3 space-y-1 text-stone-700">
+            <li>Ramesh Yadav: 9000000001 · PIN 4821</li>
+            <li>Shabnam Ansari: 9000000002 · PIN 7364</li>
+            <li>Kailash Maurya: 9000000003 · PIN 2950</li>
+          </ul>
+          <p className="mt-3 text-xs text-stone-500">
+            Prototype only. A real rollout would use an SMS code and enrolment through the
+            weavers&apos; group.
           </p>
-          <p className="mt-1">
-            A real rollout would use phone OTP and weavers-group enrolment.
-          </p>
-        </div>
+        </details>
       </div>
     </main>
   );
