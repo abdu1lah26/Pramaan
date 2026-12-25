@@ -5,6 +5,7 @@ import { fetchMe, setCachedMe, type Me } from "@/lib/me";
 import { syncOutbox } from "@/lib/sync";
 import SareeList from "./SareeList";
 import NewSaree from "./NewSaree";
+import SareeDetail from "./SareeDetail";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -132,17 +133,14 @@ export default function HomePage() {
           ) : view.kind === "new" ? (
             <NewSaree onBack={() => go("list")} onOpen={(id) => go(id)} />
           ) : (
-            <div>
-              <button
-                onClick={() => go("list")}
-                className="text-sm text-stone-600 underline"
-              >
-                ← My sarees
-              </button>
-              <p className="mt-4 rounded-xl border border-dashed border-stone-300 p-4 text-sm text-stone-500">
-                Saree screen: built in the next step.
-              </p>
-            </div>
+            <SareeDetail
+              key={view.id}
+              me={me}
+              pieceId={view.id}
+              tick={tick}
+              onBack={() => go("list")}
+              onChanged={runSync}
+            />
           )}
         </div>
       </div>
