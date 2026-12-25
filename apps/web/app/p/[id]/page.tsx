@@ -1,9 +1,13 @@
 import { notFound } from "next/navigation";
 import { pool } from "@/lib/db";
 import { getKeys } from "@/lib/keys";
+import { recordScan, recentScans } from "@/lib/scans";
+import { getSessionArtisanId } from "@/lib/session";
 import {
   verifyChain,
   verifySignature,
+  assessScans,
+  CLONE_CITY_THRESHOLD,
 } from "../../../../../packages/core/src";
 import type { StoredEvent } from "../../../../../packages/core/src";
 import ClaimForm from "./ClaimForm";
@@ -34,13 +38,22 @@ export default async function PiecePage({
   if (!UUID_RE.test(id)) notFound();
 
   const pieceRes = await pool.query(
-    `SELECT p.title, p.claimed_at, p.repeat_claims, a.name AS artisan, a.group_name
+    `SELECT p.title, p.claimed_at, p.repeat_claims, p.artisan_id, a.name AS artisan, a.group_name
      FROM pieces p JOIN artisans a ON a.id = p.artisan_id
      WHERE p.id = $1`,
     [id]
   );
   if (pieceRes.rowCount === 0) notFound();
   const piece = pieceRes.rows[0];
+
+  let scanInfo = { scans: 0, sessions: 0, cities: [] as string[], flagged: false };
+  try {
+    const viewer = await getSessionArtisanId();
+    if (viewer !== piece.artisan_id) await recordScan(id);
+    scanInfo = assessScans(await recentScans(id), Boolean(piece.claimed_at));
+  } catch {
+    /* scan log unavailable: the page still works */
+  }
 
   const { rows } = await pool.query(
     `SELECT piece_id, seq, kind, note, photo_hash, captured_at, prev_hash, hash, signature
@@ -92,6 +105,24 @@ export default async function PiecePage({
               : `The record was changed at step ${chain.brokenAt}. Do not trust this record.`}
           </p>
         </div>
+
+        {scanInfo.flagged ? (
+          <div className="mt-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+            <p className="font-semibold">Possible copied tag</p>
+            <p className="mt-1">
+              {scanInfo.cities.length >= CLONE_CITY_THRESHOLD
+                ? `This QR was scanned from ${scanInfo.cities.length} different cities in the last 7 days (${scanInfo.cities.join(", ")}).`
+                : `This QR was scanned by ${scanInfo.sessions} different devices in the last 7 days.`}{" "}
+              A genuine saree is rarely scanned in so many places. Compare the cloth in your hand with
+              the photos below before you buy.
+            </p>
+          </div>
+        ) : null}
+        {scanInfo.scans > 0 ? (
+          <p className="mt-3 text-xs text-stone-500">
+            Scanned {scanInfo.scans} time(s) by {scanInfo.sessions} device(s) in the last 7 days.
+          </p>
+        ) : null}
 
                 <p className="mt-4 text-sm">
           {piece.claimed_at

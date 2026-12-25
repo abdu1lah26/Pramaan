@@ -38,6 +38,13 @@ export default function DemoPage() {
     if (data?.ok) setStamp((s) => s + 1);
   }
 
+  const CITIES = ["Varanasi", "Mumbai", "Delhi", "Chennai"];
+
+  async function simulateScan(city: string) {
+    const data = await call("/api/demo/scan", { pieceId, city });
+    if (data?.ok) setStamp((s) => s + 1);
+  }
+
   const btn =
     "rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-40";
 
@@ -70,6 +77,23 @@ export default function DemoPage() {
             3. Forge smarter: edit + recompute hashes
           </button>
         </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-stone-600">4. A copied tag gets scanned in:</span>
+          {CITIES.map((c) => (
+            <button
+              key={c}
+              onClick={() => simulateScan(c)}
+              disabled={busy || !pieceId}
+              className={`${btn} border border-stone-400 bg-white text-stone-800`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-stone-500">
+          After the fourth city, the buyer view shows a copied-tag warning.
+        </p>
 
         {msg ? <p className="mt-3 text-sm text-red-700">{msg}</p> : null}
 
