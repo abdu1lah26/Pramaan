@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { addToOutbox, listOutbox, type OutboxItem } from "@/lib/outbox";
 import { compressImage } from "@/lib/image";
-import { KINDS, kindLabel } from "@/lib/kinds";
+import { KINDS, KIND_HINTS, PHOTO_REQUIRED, kindLabel } from "@/lib/kinds";
 import type { Me } from "@/lib/me";
 
 type ServerEvent = {
@@ -121,6 +121,10 @@ export default function SareeDetail({
   async function save() {
     const useKind = kind || suggested;
     if (!useKind) return;
+    if (PHOTO_REQUIRED.includes(useKind) && !photo) {
+      setError("This step needs a close-up photo.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -171,6 +175,13 @@ export default function SareeDetail({
   const suggested = nextKind(pendingLast ?? serverLast);
   const finished = detail.piece.finished || pending.some((p) => p.kind === "finished");
   const currentKind = kind || suggested;
+  const haveKinds = new Set([
+    ...detail.events.filter((e) => e.photo_hash).map((e) => e.kind),
+    ...pending.filter((p) => p.photoHash).map((p) => p.kind),
+  ]);
+  const macrosDone = haveKinds.has("macro_edge") && haveKinds.has("macro_tag");
+  const blockedFinish = currentKind === "finished" && !macrosDone;
+  const needsPhoto = PHOTO_REQUIRED.includes(currentKind);
 
   return (
     <div>
@@ -216,6 +227,15 @@ export default function SareeDetail({
             </select>
           </label>
 
+          {KIND_HINTS[currentKind] ? (
+            <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{KIND_HINTS[currentKind]}</p>
+          ) : null}
+          {blockedFinish ? (
+            <p className="rounded-lg bg-red-50 p-3 text-xs text-red-800">
+              Before finishing, add both close-up photos: the weave edge and the corner beside the tag.
+            </p>
+          ) : null}
+
           <label className="block text-sm">
             Photo
             <input
@@ -242,7 +262,7 @@ export default function SareeDetail({
 
           <button
             onClick={save}
-            disabled={busy}
+            disabled={busy || blockedFinish || (needsPhoto && !photo)}
             className="w-full rounded-lg bg-stone-800 py-3 text-white disabled:opacity-50"
           >
             {busy ? "Saving…" : "Save step"}

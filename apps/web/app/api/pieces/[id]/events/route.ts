@@ -81,6 +81,27 @@ export async function POST(
       });
     }
 
+    if (kind === "macro_edge" || kind === "macro_tag") {
+      if (!photoHash) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "This step needs a close-up photo." }, { status: 400 });
+      }
+    }
+    if (kind === "finished") {
+      const have = await client.query(
+        `SELECT DISTINCT kind FROM events
+         WHERE piece_id = $1 AND kind IN ('macro_edge', 'macro_tag') AND photo_hash <> ''`,
+        [pieceId]
+      );
+      if (have.rowCount !== 2) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { error: "Add both close-up photos before finishing this saree." },
+          { status: 400 }
+        );
+      }
+    }
+
     const last = await client.query(
       "SELECT seq, hash FROM events WHERE piece_id = $1 ORDER BY seq DESC LIMIT 1",
       [pieceId],

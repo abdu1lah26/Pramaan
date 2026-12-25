@@ -22,6 +22,8 @@ const KIND_LABELS: Record<string, string> = {
   weaving_started: "Weaving started",
   weaving_half: "Weaving 50% complete",
   zari_work: "Zari work",
+  macro_edge: "Close-up: weave edge or back",
+  macro_tag: "Close-up: corner beside the tag",
   finished: "Weaving finished",
 };
 
@@ -76,6 +78,10 @@ export default async function PiecePage({
   const { publicKeyPem } = getKeys();
   const badSig = rows.find((r) => !verifySignature(publicKeyPem, r.hash, r.signature));
   const verified = chain.ok && !badSig;
+  const latestMacro = (kind: string) =>
+    [...rows].reverse().find((r) => r.kind === kind && r.photo_hash);
+  const macroEdge = latestMacro("macro_edge");
+  const macroTag = latestMacro("macro_tag");
 
   return (
     <main className="min-h-screen bg-stone-50 text-neutral-900">
@@ -122,6 +128,32 @@ export default async function PiecePage({
           <p className="mt-3 text-xs text-stone-500">
             Scanned {scanInfo.scans} time(s) by {scanInfo.sessions} device(s) in the last 7 days.
           </p>
+        ) : null}
+
+        {macroEdge && macroTag ? (
+          <div className="mt-4 rounded-xl border border-stone-300 bg-white p-4">
+            <p className="font-semibold">Match the saree in your hand</p>
+            <p className="mt-1 text-sm text-stone-600">
+              The weaver photographed these two spots before the saree was finished. If the cloth you
+              are holding does not match them, do not buy it.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {[
+                { row: macroEdge, caption: "Weave edge or back" },
+                { row: macroTag, caption: "Corner beside the tag" },
+              ].map(({ row, caption }) => (
+                <figure key={row.seq}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/api/photos/${row.photo_hash}`}
+                    alt={caption}
+                    className="aspect-square w-full rounded-lg border border-stone-200 object-cover"
+                  />
+                  <figcaption className="mt-1 text-xs text-stone-600">{caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
         ) : null}
 
                 <p className="mt-4 text-sm">
