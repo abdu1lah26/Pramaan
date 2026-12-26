@@ -131,7 +131,11 @@ export default function HomePage() {
               onNew={() => go("new")}
             />
           ) : view.kind === "new" ? (
-            <NewSaree onBack={() => go("list")} onOpen={(id) => go(id)} />
+            <NewSaree
+              weaver={{ name: me.name, group: me.group_name }}
+              onBack={() => go("list")}
+              onOpen={(id) => go(id)}
+            />
           ) : (
             <SareeDetail
               key={view.id}

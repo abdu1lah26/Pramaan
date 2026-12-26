@@ -174,7 +174,7 @@ export default async function PiecePage({
         <ol className="mt-6 space-y-4 border-l-2 border-stone-300 pl-5">
           {rows.map((r) => (
             <li key={r.seq} className="relative">
-              <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full bg-stone-700" />
+              <span className="absolute -left-6.75 top-1 h-3 w-3 rounded-full bg-stone-700" />
               <p className="font-medium">{label(r.kind)}</p>
               {r.note ? <p className="text-sm text-stone-700">{r.note}</p> : null}
               {r.photo_hash ? (

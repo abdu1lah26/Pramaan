@@ -6,9 +6,11 @@ import { WEAVE_TYPES } from "@/lib/weaves";
 type Created = { pieceId: string; title: string; claimCode: string };
 
 export default function NewSaree({
+  weaver,
   onBack,
   onOpen,
 }: {
+  weaver: { name: string; group: string | null };
   onBack: () => void;
   onOpen: (id: string) => void;
 }) {
@@ -60,6 +62,7 @@ export default function NewSaree({
   }
 
   if (created) {
+    const host = typeof window !== "undefined" ? window.location.host : "";
     return (
       <div>
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4">
@@ -84,20 +87,65 @@ export default function NewSaree({
           </button>
 
           <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
-            Save this code now. It is shown only once, because the server keeps just a scrambled
-            version of it.
+            Print the tag now. The secret code is shown only once, because the server keeps just a
+            scrambled version of it.
           </p>
         </div>
 
         <button
+          onClick={() => window.print()}
+          className="mt-4 w-full rounded-xl border border-stone-800 bg-white py-4 text-base font-medium text-stone-900"
+        >
+          Print tag and secret strip
+        </button>
+        <button
           onClick={() => onOpen(created.pieceId)}
-          className="mt-4 w-full rounded-xl bg-stone-800 py-4 text-base font-medium text-white"
+          className="mt-3 w-full rounded-xl bg-stone-800 py-4 text-base font-medium text-white"
         >
           Start logging steps →
         </button>
         <button onClick={onBack} className="mt-3 block w-full text-center text-sm text-stone-600 underline">
           Back to my sarees
         </button>
+
+        {/* Printed on paper only */}
+        <div className="print-area hidden print:block">
+          <p className="text-xs">Pramaan · cut along the dashed lines · keep the two parts apart</p>
+          <div className="mt-4 flex items-start gap-6">
+            <div className="w-[70mm] border-2 border-dashed border-black p-3 text-center">
+              <p className="text-[10px] font-semibold uppercase tracking-wide">
+                Outer tag · hang on the saree
+              </p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/pieces/${created.pieceId}/qr`}
+                alt="QR"
+                className="mx-auto mt-2 h-[50mm] w-[50mm]"
+              />
+              <p className="mt-2 text-sm font-semibold">{created.title}</p>
+              <p className="text-xs">
+                Woven by {weaver.name}
+                {weaver.group ? ` · ${weaver.group}` : ""}
+              </p>
+              <p className="mt-2 text-xs font-semibold">Scan with your phone camera</p>
+              <p className="text-[10px]">Real website: {host}. If the page shows another name, do not trust it.</p>
+            </div>
+
+            <div className="w-[70mm] border-2 border-dashed border-black p-3 text-center">
+              <p className="text-[10px] font-semibold uppercase tracking-wide">
+                Secret strip · keep inside, away from the QR
+              </p>
+              <p className="mt-4 font-mono text-xl font-bold tracking-wider">{created.claimCode}</p>
+              <p className="mt-3 text-[10px]">
+                Claim code for {created.title}. After buying, open the QR page and enter this code.
+                It works only once.
+              </p>
+              <p className="mt-3 text-[10px] font-semibold">
+                Never store or print this strip next to the QR.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
