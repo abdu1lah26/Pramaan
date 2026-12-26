@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { pool } from "@/lib/db";
 import { getKeys } from "@/lib/keys";
+import { getPepper } from "@/lib/pepper";
 import { getSessionArtisanId } from "@/lib/session";
 import {
   GENESIS_HASH,
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
   );
 
   const { privateKeyPem } = getKeys();
+  const pepper = getPepper();
   const pieceId = randomUUID();
   const claimCode = generateClaimCode();
   const capturedAt = new Date().toISOString();
@@ -55,7 +57,7 @@ export async function POST(req: Request) {
     await client.query("BEGIN");
     await client.query(
       "INSERT INTO pieces (id, artisan_id, title, claim_code_hash) VALUES ($1, $2, $3, $4)",
-      [pieceId, artisanId, title, hashClaimCode(claimCode)],
+      [pieceId, artisanId, title, hashClaimCode(claimCode, pepper)],
     );
     await client.query(
       `INSERT INTO events (id, piece_id, seq, kind, note, photo_hash, captured_at, prev_hash, hash, signature)

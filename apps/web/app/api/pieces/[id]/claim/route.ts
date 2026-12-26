@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { pool } from "@/lib/db";
+import { getPepper } from "@/lib/pepper";
 import { decideClaim } from "../../../../../../../packages/core/src";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,10 +42,11 @@ export async function POST(
       );
     }
 
-    const outcome = decideClaim(code, {
-      claimCodeHash: piece.claim_code_hash,
-      claimedAt: piece.claimed_at,
-    });
+    const outcome = decideClaim(
+      code,
+      { claimCodeHash: piece.claim_code_hash, claimedAt: piece.claimed_at },
+      getPepper()
+    );
 
     if (outcome === "wrong_code") {
       await client.query("UPDATE pieces SET claim_attempts = claim_attempts + 1 WHERE id = $1", [pieceId]);
