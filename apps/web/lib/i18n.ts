@@ -182,6 +182,82 @@ export const DICT = {
     en: "Take one photo of a corner motif with the hangtag in the same picture.",
     hi: "किसी कोने के नक़्श की एक फ़ोटो लें जिसमें हैंगटैग भी दिखे।",
   },
+
+  // buyer page
+  buyer_brand: { en: "Pramaan · Craft passport", hi: "प्रमाण · शिल्प पासपोर्ट" },
+  woven_by: { en: "Woven by {name}", hi: "बुनकर: {name}" },
+  verified_title: { en: "Making history verified", hi: "निर्माण-इतिहास सत्यापित" },
+  verified_text: {
+    en: "{n} recorded steps, all signed and unaltered since they were recorded.",
+    hi: "{n} दर्ज चरण, सभी हस्ताक्षरित और दर्ज होने के बाद से अपरिवर्तित।",
+  },
+  not_verified_title: {
+    en: "Warning: history does not verify",
+    hi: "चेतावनी: इतिहास सत्यापित नहीं हो रहा",
+  },
+  bad_signature: {
+    en: "A signature is invalid at step {n}. Do not trust this record.",
+    hi: "चरण {n} पर हस्ताक्षर अमान्य है। इस रिकॉर्ड पर भरोसा न करें।",
+  },
+  chain_broken: {
+    en: "The record was changed at step {n}. Do not trust this record.",
+    hi: "चरण {n} पर रिकॉर्ड बदला गया है। इस रिकॉर्ड पर भरोसा न करें।",
+  },
+  clone_title: { en: "Possible copied tag", hi: "टैग की नकल की आशंका" },
+  clone_cities: {
+    en: "This QR was scanned from {n} different cities in the last 7 days ({cities}).",
+    hi: "इस QR को पिछले 7 दिनों में {n} अलग-अलग शहरों से स्कैन किया गया ({cities})।",
+  },
+  clone_devices: {
+    en: "This QR was scanned by {n} different devices in the last 7 days.",
+    hi: "इस QR को पिछले 7 दिनों में {n} अलग-अलग फ़ोनों से स्कैन किया गया।",
+  },
+  clone_advice: {
+    en: "A genuine saree is rarely scanned in so many places. Compare the cloth in your hand with the photos below before you buy.",
+    hi: "असली साड़ी इतनी जगहों पर कम ही स्कैन होती है। ख़रीदने से पहले अपने हाथ के कपड़े को नीचे की फ़ोटो से मिलाएँ।",
+  },
+  scanned_line: {
+    en: "Scanned {n} time(s) by {d} device(s) in the last 7 days.",
+    hi: "पिछले 7 दिनों में {d} फ़ोन से {n} बार स्कैन किया गया।",
+  },
+  match_title: { en: "Match the saree in your hand", hi: "अपने हाथ की साड़ी से मिलाएँ" },
+  match_text: {
+    en: "The weaver photographed these two spots before the saree was finished. If the cloth you are holding does not match them, do not buy it.",
+    hi: "बुनकर ने साड़ी पूरी होने से पहले ये दो जगहें फ़ोटो में दर्ज की थीं। अगर आपके हाथ का कपड़ा इनसे नहीं मिलता, तो न ख़रीदें।",
+  },
+  match_edge: { en: "Weave edge or back", hi: "बुनाई का किनारा या पीछे का हिस्सा" },
+  match_tag: { en: "Corner beside the tag", hi: "टैग के पास का कोना" },
+  claimed_yes: {
+    en: "This piece has already been claimed by an owner.",
+    hi: "इस साड़ी पर पहले ही किसी मालिक ने दावा कर लिया है।",
+  },
+  claimed_no: {
+    en: "This piece has not been claimed yet.",
+    hi: "इस साड़ी पर अभी तक किसी ने दावा नहीं किया है।",
+  },
+  repeat_warning: {
+    en: "Warning: the claim code of this piece was used {n} more time(s) after the first claim. The tag may have been copied.",
+    hi: "चेतावनी: पहले दावे के बाद इस साड़ी का दावा कोड {n} बार और इस्तेमाल हुआ है। टैग की नकल हो सकती है।",
+  },
+  claim_title: { en: "Claim this piece", hi: "इस साड़ी पर दावा करें" },
+  claim_hint: {
+    en: "Enter the secret code from inside the tag.",
+    hi: "टैग के अंदर का गुप्त कोड डालें।",
+  },
+  claim_btn: { en: "Claim", hi: "दावा करें" },
+  claim_first: {
+    en: "Claimed. This piece is now registered to you.",
+    hi: "दावा हो गया। यह साड़ी अब आपके नाम दर्ज है।",
+  },
+  claim_already: {
+    en: "Warning: this code was already used. The tag may have been copied.",
+    hi: "चेतावनी: यह कोड पहले ही इस्तेमाल हो चुका है। टैग की नकल हो सकती है।",
+  },
+  claim_wrong: { en: "That code is not correct.", hi: "यह कोड सही नहीं है।" },
+  claim_locked: {
+    en: "Too many wrong codes. This piece is locked for claiming.",
+    hi: "बहुत बार ग़लत कोड डाला गया। इस साड़ी पर दावा अभी बंद है।",
+  },
 } as const satisfies Record<string, { en: string; hi: string }>;
 
 export type Key = keyof typeof DICT;

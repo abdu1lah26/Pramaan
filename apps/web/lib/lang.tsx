@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { LANG_COOKIE, normalizeLang, translate, type Key, type Lang } from "./i18n";
 
 type Ctx = {
@@ -17,6 +18,7 @@ const LangContext = createContext<Ctx>({
 
 export function LangProvider({ initial, children }: { initial: Lang; children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initial);
+  const router = useRouter();
 
   // the cookie wins when a cached page was rendered in the other language
   useEffect(() => {
@@ -35,7 +37,8 @@ export function LangProvider({ initial, children }: { initial: Lang; children: R
     document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
     document.documentElement.lang = l;
     setLangState(l);
-  }, []);
+    router.refresh();
+  }, [router]);
 
   const t = useCallback(
     (key: Key, vars?: Record<string, string | number>) => translate(lang, key, vars),

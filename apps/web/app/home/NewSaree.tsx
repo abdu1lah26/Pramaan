@@ -111,14 +111,19 @@ export default function NewSaree({
           {t("back_to_sarees")}
         </button>
 
-        {/* Printed on paper only */}
+        {/* Printed on paper only: always both languages */}
         <div className="print-area hidden print:block">
-          <p className="text-xs">Pramaan · cut along the dashed lines · keep the two parts apart</p>
+          <p className="text-xs">
+            Pramaan · cut along the dashed lines · keep the two parts apart
+            <br />
+            प्रमाण · बिंदीदार रेखा पर काटें · दोनों हिस्से अलग रखें
+          </p>
           <div className="mt-4 flex items-start gap-6">
             <div className="w-[70mm] border-2 border-dashed border-black p-3 text-center">
               <p className="text-[10px] font-semibold uppercase tracking-wide">
                 Outer tag · hang on the saree
               </p>
+              <p className="text-[10px] font-semibold">बाहरी टैग · साड़ी पर लगाएँ</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/api/pieces/${created.pieceId}/qr`}
@@ -126,25 +131,35 @@ export default function NewSaree({
                 className="mx-auto mt-2 h-[50mm] w-[50mm]"
               />
               <p className="mt-2 text-sm font-semibold">{created.title}</p>
+              <p className="text-sm font-semibold">{displayTitle("hi", created.title)}</p>
               <p className="text-xs">
-                Woven by {weaver.name}
+                Woven by / बुनकर: {weaver.name}
                 {weaver.group ? ` · ${weaver.group}` : ""}
               </p>
-              <p className="mt-2 text-xs font-semibold">Scan with your phone camera</p>
-              <p className="text-[10px]">Real website: {host}. If the page shows another name, do not trust it.</p>
+              <p className="mt-2 text-xs font-semibold">
+                Scan with your phone camera / फ़ोन के कैमरे से स्कैन करें
+              </p>
+              <p className="text-[10px]">
+                Real website / असली वेबसाइट: {host}. If the page shows another name, do not trust it.
+                अगर पेज पर कोई और नाम दिखे तो भरोसा न करें।
+              </p>
             </div>
 
             <div className="w-[70mm] border-2 border-dashed border-black p-3 text-center">
               <p className="text-[10px] font-semibold uppercase tracking-wide">
                 Secret strip · keep inside, away from the QR
               </p>
+              <p className="text-[10px] font-semibold">गुप्त पट्टी · अंदर रखें, QR से दूर</p>
               <p className="mt-4 font-mono text-xl font-bold tracking-wider">{created.claimCode}</p>
               <p className="mt-3 text-[10px]">
-                Claim code for {created.title}. After buying, open the QR page and enter this code.
-                It works only once.
+                After buying, open the QR page and enter this code. It works only once.
+                <br />
+                ख़रीदने के बाद QR वाला पेज खोलकर यह कोड डालें। यह सिर्फ़ एक बार चलता है।
               </p>
               <p className="mt-3 text-[10px] font-semibold">
                 Never store or print this strip next to the QR.
+                <br />
+                इस पट्टी को कभी QR के पास न रखें या छापें।
               </p>
             </div>
           </div>
