@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { WEAVE_TYPES } from "@/lib/weaves";
+import { WEAVE_TYPES, displayTitle, weaveName } from "@/lib/weaves";
+import { useLang } from "@/lib/lang";
 
 type Created = { pieceId: string; title: string; claimCode: string };
 
@@ -14,6 +15,7 @@ export default function NewSaree({
   onBack: () => void;
   onOpen: (id: string) => void;
 }) {
+  const { t, lang } = useLang();
   const [weave, setWeave] = useState("");
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,7 +25,7 @@ export default function NewSaree({
 
   async function register() {
     if (!navigator.onLine) {
-      setError("You need a network connection to register a saree, because its secret code is made by the server.");
+      setError(t("err_offline_register"));
       return;
     }
     setBusy(true);
@@ -40,12 +42,12 @@ export default function NewSaree({
       }
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "Could not register the saree.");
+        setError(res.status === 400 ? t("err_choose_type") : t("err_register_generic"));
         return;
       }
       setCreated(data);
     } catch {
-      setError("Network problem. Please try again.");
+      setError(t("err_network_generic"));
     } finally {
       setBusy(false);
     }
@@ -66,7 +68,9 @@ export default function NewSaree({
     return (
       <div>
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4">
-          <p className="font-semibold text-emerald-900">{created.title} is registered</p>
+          <p className="font-semibold text-emerald-900">
+            {t("is_registered", { title: displayTitle(lang, created.title) })}
+          </p>
 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -75,7 +79,7 @@ export default function NewSaree({
             className="mx-auto mt-3 h-56 w-56 rounded-lg bg-white p-2"
           />
 
-          <p className="mt-3 text-center text-xs text-stone-600">Secret claim code (goes inside the tag)</p>
+          <p className="mt-3 text-center text-xs text-stone-600">{t("secret_code_label")}</p>
           <p className="mt-1 text-center font-mono text-2xl font-semibold tracking-wider">
             {created.claimCode}
           </p>
@@ -83,12 +87,11 @@ export default function NewSaree({
             onClick={copyCode}
             className="mx-auto mt-2 block rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs"
           >
-            {copied ? "Copied" : "Copy code"}
+            {copied ? t("copied") : t("copy_code")}
           </button>
 
           <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
-            Print the tag now. The secret code is shown only once, because the server keeps just a
-            scrambled version of it.
+            {t("print_warning")}
           </p>
         </div>
 
@@ -96,16 +99,16 @@ export default function NewSaree({
           onClick={() => window.print()}
           className="mt-4 w-full rounded-xl border border-stone-800 bg-white py-4 text-base font-medium text-stone-900"
         >
-          Print tag and secret strip
+          {t("print_btn")}
         </button>
         <button
           onClick={() => onOpen(created.pieceId)}
           className="mt-3 w-full rounded-xl bg-stone-800 py-4 text-base font-medium text-white"
         >
-          Start logging steps →
+          {t("start_logging")}
         </button>
         <button onClick={onBack} className="mt-3 block w-full text-center text-sm text-stone-600 underline">
-          Back to my sarees
+          {t("back_to_sarees")}
         </button>
 
         {/* Printed on paper only */}
@@ -153,34 +156,34 @@ export default function NewSaree({
   return (
     <div>
       <button onClick={onBack} className="text-sm text-stone-600 underline">
-        ← My sarees
+        {t("back_to_list")}
       </button>
-      <h2 className="mt-3 text-xl font-semibold">New saree</h2>
+      <h2 className="mt-3 text-xl font-semibold">{t("new_saree_title")}</h2>
 
       <div className="mt-4 space-y-4 rounded-xl border border-stone-300 bg-white p-4">
         <label className="block text-sm">
-          Type of saree
+          {t("type_of_saree")}
           <select
             value={weave}
             onChange={(e) => setWeave(e.target.value)}
             className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-3"
           >
-            <option value="">Select the weave…</option>
+            <option value="">{t("select_weave")}</option>
             {WEAVE_TYPES.map((w) => (
               <option key={w} value={w}>
-                {w}
+                {weaveName(lang, w)}
               </option>
             ))}
           </select>
         </label>
 
         <label className="block text-sm">
-          Your own name or design code (optional)
+          {t("own_name_label")}
           <input
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             maxLength={40}
-            placeholder="e.g. red bridal, order 14"
+            placeholder={t("own_name_ph")}
             className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-3"
           />
         </label>
@@ -190,7 +193,7 @@ export default function NewSaree({
           disabled={busy || !weave}
           className="w-full rounded-lg bg-stone-800 py-3 text-white disabled:opacity-50"
         >
-          {busy ? "Registering…" : "Register saree"}
+          {busy ? t("registering") : t("register_btn")}
         </button>
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
       </div>

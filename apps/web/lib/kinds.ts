@@ -1,3 +1,5 @@
+import { DICT, type Key } from "./i18n";
+
 export const KINDS = [
   { value: "warp_set", label: "Warp threads set" },
   { value: "weaving_started", label: "Weaving started" },
@@ -10,14 +12,19 @@ export const KINDS = [
 
 export const PHOTO_REQUIRED = ["macro_edge", "macro_tag"];
 
-export const KIND_HINTS: Record<string, string> = {
-  macro_edge:
-    "Take a sharp close-up of the edge of the saree where the loom pin marks show, or the back of the brocade with the loose thread floats.",
-  macro_tag:
-    "Take one photo of a corner motif with the hangtag and its printed serial number in the same picture.",
-};
-
 export function kindLabel(kind: string): string {
   if (kind === "piece_registered") return "Registered";
   return KINDS.find((k) => k.value === kind)?.label ?? kind.replace(/_/g, " ");
+}
+
+type T = (key: Key, vars?: Record<string, string | number>) => string;
+
+export function kindName(t: T, kind: string): string {
+  const key = `kind_${kind}`;
+  return key in DICT ? t(key as Key) : kind.replace(/_/g, " ");
+}
+
+export function kindHint(t: T, kind: string): string | null {
+  const key = `hint_${kind}`;
+  return key in DICT ? t(key as Key) : null;
 }

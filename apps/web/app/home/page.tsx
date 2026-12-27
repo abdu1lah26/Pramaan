@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchMe, setCachedMe, type Me } from "@/lib/me";
 import { syncOutbox } from "@/lib/sync";
+import { LangToggle, useLang } from "@/lib/lang";
 import SareeList from "./SareeList";
 import NewSaree from "./NewSaree";
 import SareeDetail from "./SareeDetail";
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type View = { kind: "list" } | { kind: "new" } | { kind: "saree"; id: string };
 
@@ -20,6 +20,7 @@ function readView(): View {
 }
 
 export default function HomePage() {
+  const { t } = useLang();
   const [me, setMe] = useState<Me | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [view, setView] = useState<View>({ kind: "list" });
@@ -47,7 +48,7 @@ export default function HomePage() {
   const runSync = useCallback(async () => {
     if (!me || !navigator.onLine) return;
     const s = await syncOutbox(me.id);
-    if (s.synced || s.failed) setTick((t) => t + 1);
+    if (s.synced || s.failed) setTick((n) => n + 1);
   }, [me]);
 
   useEffect(() => {
@@ -82,14 +83,10 @@ export default function HomePage() {
     window.location.hash = hash;
   };
 
-  if (!authChecked)
-    return <main className="p-6 text-sm text-stone-500">Loading…</main>;
+  if (!authChecked) return <main className="p-6 text-sm text-stone-500">{t("loading")}</main>;
   if (!me) {
     return (
-      <main className="mx-auto max-w-md p-6 text-sm text-stone-700">
-        You are offline and not logged in on this phone. Connect to the internet
-        once and log in.
-      </main>
+      <main className="mx-auto max-w-md p-6 text-sm text-stone-700">{t("offline_not_logged")}</main>
     );
   }
 
@@ -98,38 +95,29 @@ export default function HomePage() {
       <div className="mx-auto max-w-md px-5 py-5">
         <header className="flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-widest text-stone-500">
-              Pramaan
-            </p>
+            <p className="text-xs uppercase tracking-widest text-stone-500">Pramaan</p>
             <p className="text-lg font-semibold">{me.name}</p>
           </div>
           <div className="flex items-center gap-2">
             <span
               className={`rounded-full px-3 py-1 text-xs font-medium ${
-                online
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-amber-100 text-amber-800"
+                online ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
               }`}
             >
-              {online ? "Online" : "Offline"}
+              {online ? t("online") : t("offline")}
             </span>
-            <button
-              onClick={logout}
-              className="rounded-full border border-stone-300 px-3 py-1 text-xs text-stone-600"
-            >
-              Switch
+            <button onClick={logout} className="rounded-full border border-stone-300 px-3 py-1 text-xs text-stone-600">
+              {t("switch_user")}
             </button>
           </div>
         </header>
+        <div className="mt-3 flex justify-end">
+          <LangToggle />
+        </div>
 
-        <div className="mt-5">
+        <div className="mt-4">
           {view.kind === "list" ? (
-            <SareeList
-              me={me}
-              tick={tick}
-              onOpen={(id) => go(id)}
-              onNew={() => go("new")}
-            />
+            <SareeList me={me} tick={tick} onOpen={(id) => go(id)} onNew={() => go("new")} />
           ) : view.kind === "new" ? (
             <NewSaree
               weaver={{ name: me.name, group: me.group_name }}

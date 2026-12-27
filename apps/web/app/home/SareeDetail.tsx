@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { addToOutbox, listOutbox, type OutboxItem } from "@/lib/outbox";
 import { compressImage } from "@/lib/image";
-import { KINDS, KIND_HINTS, PHOTO_REQUIRED, kindLabel } from "@/lib/kinds";
+import { KINDS, PHOTO_REQUIRED, kindName, kindHint } from "@/lib/kinds";
+import { displayTitle } from "@/lib/weaves";
+import { useLang } from "@/lib/lang";
 import type { Me } from "@/lib/me";
 
 type ServerEvent = {
@@ -33,14 +35,6 @@ function nextKind(last: string | null): string {
   return order[Math.min(i + 1, order.length - 1)] ?? order[0];
 }
 
-function fmt(iso: string): string {
-  return new Date(iso).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-}
-
 export default function SareeDetail({
   me,
   pieceId,
@@ -54,6 +48,7 @@ export default function SareeDetail({
   onBack: () => void;
   onChanged: () => void;
 }) {
+  const { t, lang } = useLang();
   const detailKey = `pramaan:detail:${pieceId}`;
   const draftKey = `pramaan:draft:${pieceId}`;
 
@@ -66,6 +61,13 @@ export default function SareeDetail({
   const [fileKey, setFileKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const fmt = (iso: string) =>
+    new Date(iso).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", {
+      timeZone: "Asia/Kolkata",
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
 
   const refreshPending = useCallback(async () => {
     const all = await listOutbox(me.id);
@@ -122,7 +124,7 @@ export default function SareeDetail({
     const useKind = kind || suggested;
     if (!useKind) return;
     if (PHOTO_REQUIRED.includes(useKind) && !photo) {
-      setError("This step needs a close-up photo.");
+      setError(t("err_need_photo"));
       return;
     }
     setBusy(true);
@@ -150,7 +152,7 @@ export default function SareeDetail({
       await refreshPending();
       onChanged();
     } catch {
-      setError("Could not save this step. Try a different photo.");
+      setError(t("err_save_failed"));
     } finally {
       setBusy(false);
     }
@@ -160,21 +162,22 @@ export default function SareeDetail({
     return (
       <div>
         <button onClick={onBack} className="text-sm text-stone-600 underline">
-          ← My sarees
+          {t("back_to_list")}
         </button>
         <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          This saree was not found in your list.
+          {t("not_in_list")}
         </p>
       </div>
     );
   }
-  if (!detail) return <p className="text-sm text-stone-500">Loading…</p>;
+  if (!detail) return <p className="text-sm text-stone-500">{t("loading")}</p>;
 
   const serverLast = detail.events.length ? detail.events[detail.events.length - 1].kind : null;
   const pendingLast = pending.length ? pending[pending.length - 1].kind : null;
   const suggested = nextKind(pendingLast ?? serverLast);
   const finished = detail.piece.finished || pending.some((p) => p.kind === "finished");
   const currentKind = kind || suggested;
+
   const haveKinds = new Set([
     ...detail.events.filter((e) => e.photo_hash).map((e) => e.kind),
     ...pending.filter((p) => p.photoHash).map((p) => p.kind),
@@ -182,34 +185,35 @@ export default function SareeDetail({
   const macrosDone = haveKinds.has("macro_edge") && haveKinds.has("macro_tag");
   const blockedFinish = currentKind === "finished" && !macrosDone;
   const needsPhoto = PHOTO_REQUIRED.includes(currentKind);
+  const hint = kindHint(t, currentKind);
 
   return (
     <div>
       <button onClick={onBack} className="text-sm text-stone-600 underline">
-        ← My sarees
+        {t("back_to_list")}
       </button>
 
-      <h2 className="mt-3 text-xl font-semibold">{detail.piece.title}</h2>
+      <h2 className="mt-3 text-xl font-semibold">{displayTitle(lang, detail.piece.title)}</h2>
       <p className="mt-1 text-sm text-stone-600">
-        {finished ? "Weaving finished" : `${detail.events.length} steps recorded`}
-        {pending.length ? ` · ${pending.length} waiting to sync` : ""}
+        {finished ? t("weaving_finished_status") : t("steps_recorded", { n: detail.events.length })}
+        {pending.length ? t("waiting_suffix", { n: pending.length }) : ""}
       </p>
 
       <div className="mt-3 flex flex-wrap gap-3 text-sm">
         <a href={`/p/${pieceId}`} className="text-stone-700 underline">
-          See what the buyer sees →
+          {t("buyer_view_link")}
         </a>
         <a href={`/api/pieces/${pieceId}/qr`} target="_blank" rel="noreferrer" className="text-stone-700 underline">
-          Show tag QR →
+          {t("show_qr_link")}
         </a>
       </div>
 
       {!finished ? (
         <div className="mt-5 space-y-4 rounded-xl border border-stone-300 bg-white p-4">
-          <p className="font-medium">Log the next step</p>
+          <p className="font-medium">{t("log_next_step")}</p>
 
           <label className="block text-sm">
-            Step
+            {t("step_label")}
             <select
               value={currentKind}
               onChange={(e) => {
@@ -220,24 +224,19 @@ export default function SareeDetail({
             >
               {KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
-                  {k.label}
-                  {k.value === suggested ? " (next)" : ""}
+                  {kindName(t, k.value)}
+                  {k.value === suggested ? ` ${t("next_marker")}` : ""}
                 </option>
               ))}
             </select>
           </label>
-
-          {KIND_HINTS[currentKind] ? (
-            <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{KIND_HINTS[currentKind]}</p>
-          ) : null}
+          {hint ? <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{hint}</p> : null}
           {blockedFinish ? (
-            <p className="rounded-lg bg-red-50 p-3 text-xs text-red-800">
-              Before finishing, add both close-up photos: the weave edge and the corner beside the tag.
-            </p>
+            <p className="rounded-lg bg-red-50 p-3 text-xs text-red-800">{t("blocked_finish")}</p>
           ) : null}
 
           <label className="block text-sm">
-            Photo
+            {t("photo_label")}
             <input
               key={fileKey}
               type="file"
@@ -249,7 +248,7 @@ export default function SareeDetail({
           </label>
 
           <label className="block text-sm">
-            Note (optional)
+            {t("note_label")}
             <input
               value={note}
               onChange={(e) => {
@@ -265,27 +264,27 @@ export default function SareeDetail({
             disabled={busy || blockedFinish || (needsPhoto && !photo)}
             className="w-full rounded-lg bg-stone-800 py-3 text-white disabled:opacity-50"
           >
-            {busy ? "Saving…" : "Save step"}
+            {busy ? t("saving") : t("save_step")}
           </button>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
         </div>
       ) : (
         <p className="mt-5 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900">
-          This saree is finished. Its history is complete and visible to buyers when they scan the tag.
+          {t("finished_box")}
         </p>
       )}
 
-      <h3 className="mt-6 text-sm font-semibold text-stone-600">History</h3>
+      <h3 className="mt-6 text-sm font-semibold text-stone-600">{t("history_h")}</h3>
       <ol className="mt-2 space-y-3 border-l-2 border-stone-300 pl-4">
         {detail.events.map((e) => (
           <li key={e.seq}>
-            <p className="text-sm font-medium">{kindLabel(e.kind)}</p>
+            <p className="text-sm font-medium">{kindName(t, e.kind)}</p>
             {e.note ? <p className="text-sm text-stone-600">{e.note}</p> : null}
             {e.photo_hash ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={`/api/photos/${e.photo_hash}`}
-                alt={kindLabel(e.kind)}
+                alt={kindName(t, e.kind)}
                 loading="lazy"
                 className="mt-1 w-full rounded-lg border border-stone-200"
               />
@@ -295,11 +294,11 @@ export default function SareeDetail({
         ))}
         {pending.map((p) => (
           <li key={p.eventId}>
-            <p className="text-sm font-medium">{kindLabel(p.kind)}</p>
+            <p className="text-sm font-medium">{kindName(t, p.kind)}</p>
             {p.note ? <p className="text-sm text-stone-600">{p.note}</p> : null}
-            {p.photoHash ? <p className="text-xs text-stone-500">Photo saved on this phone</p> : null}
+            {p.photoHash ? <p className="text-xs text-stone-500">{t("photo_on_phone")}</p> : null}
             <p className={`text-xs ${p.status === "failed" ? "text-red-700" : "text-amber-700"}`}>
-              {p.status === "failed" ? `Failed: ${p.error ?? "could not sync"}` : "Waiting to sync"}
+              {p.status === "failed" ? t("failed_prefix", { msg: p.error ?? "" }) : t("waiting_to_sync")}
             </p>
           </li>
         ))}
